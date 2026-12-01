@@ -28,7 +28,15 @@ class Project(Base):
     members = relationship(
         "ProjectMember", back_populates="project", cascade="all, delete-orphan"
     )
-    issues = relationship("Issue", back_populates="project", cascade="all, delete-orphan")
+    issues = relationship(
+        "Issue", back_populates="project", cascade="all, delete-orphan"
+    )
+    sprints = relationship(
+        "Sprint", back_populates="project", cascade="all, delete-orphan"
+    )
+    releases = relationship(
+        "Release", back_populates="project", cascade="all, delete-orphan"
+    )
 
 
 class ProjectMember(Base):
