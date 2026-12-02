@@ -28,7 +28,11 @@ def get_url() -> str:
         raise RuntimeError(
             "Database URL is not configured. Set DATABASE_URL or DB_* in backend/.env before running migrations."
         )
-    return str(db_url)
+
+    if hasattr(db_url, "render_as_string"):
+        return db_url.render_as_string(hide_password=False)
+
+    return db_url
 
 
 def run_migrations_offline() -> None:

@@ -34,7 +34,17 @@ class Issue(Base):
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     project_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("projects.project_id"), nullable=False, index=True
+        Uuid(as_uuid=True),ForeignKey("projects.project_id", ondelete="CASCADE") , nullable=False, index=True
+    )
+    sprint_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("sprints.sprint_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    release_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("releases.release_id", ondelete="SET NULL"),
+        nullable=True,
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -46,7 +56,7 @@ class Issue(Base):
         Uuid(as_uuid=True), ForeignKey("users.user_id"), nullable=False
     )
     assigned_to: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.user_id"), nullable=True
+        Uuid(as_uuid=True), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False
@@ -56,9 +66,19 @@ class Issue(Base):
     )
 
     project = relationship("Project", back_populates="issues")
+    sprint = relationship("Sprint", back_populates="issues")
+    release = relationship("Release", back_populates="issues")
     comments = relationship("Comment", back_populates="issue", cascade="all, delete-orphan")
     history = relationship("IssueHistory", back_populates="issue", cascade="all, delete-orphan")
-
+    resolution = relationship(
+        "IssueResolution",
+        back_populates="issue",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    attachments = relationship(
+        "IssueAttachment", back_populates="issue", cascade="all, delete-orphan"
+    )
 
 class Comment(Base):
     """Team discussion comment attached to an issue."""

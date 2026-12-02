@@ -1,4 +1,5 @@
 from .auth import TokenResponse, UserLoginRequest, UserRegisterRequest, UserResponse
+
 from .issue import (
     CommentCreate,
     CommentResponse,
@@ -8,12 +9,21 @@ from .issue import (
     IssueSummaryResponse,
     IssueUpdate,
 )
+
 from .project import (
     ProjectCreate,
     ProjectMemberCreate,
     ProjectMemberResponse,
     ProjectResponse,
     ProjectUpdate,
+)
+
+from .sprint import SprintCreate, SprintUpdate, SprintResponse
+
+from .resolution import (
+    ResolutionCreate,
+    ResolutionUpdate,
+    ResolutionResponse,
 )
 
 __all__ = [
@@ -33,4 +43,10 @@ __all__ = [
     "CommentResponse",
     "IssueHistoryResponse",
     "IssueSummaryResponse",
+    "SprintCreate",
+    "SprintUpdate",
+    "SprintResponse",
+    "ResolutionCreate",
+    "ResolutionUpdate",
+    "ResolutionResponse",
 ]
