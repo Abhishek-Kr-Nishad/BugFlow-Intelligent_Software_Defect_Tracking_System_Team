@@ -1,14 +1,17 @@
 
 import { NavLink, useNavigate } from "react-router-dom";
+import { getUser, logout } from "../services/api";
 import "./Sidebar.css";
 
 function Sidebar() {
   const navigate = useNavigate();
 
-  const role = sessionStorage.getItem("bugflow_role") || "Developer";
+  const user = getUser();
+  const role = user?.role || "developer";
+  const userName = user?.name || "User";
 
   const handleLogout = () => {
-    sessionStorage.removeItem("bugflow_role");
+    logout();
     navigate("/login");
   };
 
@@ -16,7 +19,7 @@ function Sidebar() {
     <aside className="dashboard-sidebar">
       {/* Brand */}
       <div className="sidebar-brand">
-        <span className="brand-symbol">🐞</span>
+        <span className="brand-symbol">ðŸ</span>
         <span>BugFlow</span>
       </div>
 
@@ -31,7 +34,7 @@ function Sidebar() {
             isActive ? "sidebar-link active" : "sidebar-link"
           }
         >
-          <span>⌂</span>
+          <span>âŒ‚</span>
           Dashboard
         </NavLink>
 
@@ -41,7 +44,7 @@ function Sidebar() {
             isActive ? "sidebar-link active" : "sidebar-link"
           }
         >
-          <span>▤</span>
+          <span>â–¤</span>
           Issues
         </NavLink>
 
@@ -51,7 +54,7 @@ function Sidebar() {
             isActive ? "sidebar-link active" : "sidebar-link"
           }
         >
-          <span>＋</span>
+          <span>ï¼‹</span>
           Create Issue
         </NavLink>
 
@@ -61,7 +64,7 @@ function Sidebar() {
             isActive ? "sidebar-link active" : "sidebar-link"
           }
         >
-          <span>◷</span>
+          <span>â—·</span>
           Sprints
         </NavLink>
 
@@ -71,7 +74,7 @@ function Sidebar() {
             isActive ? "sidebar-link active" : "sidebar-link"
           }
         >
-          <span>◇</span>
+          <span>â—‡</span>
           Releases
         </NavLink>
       </nav>
@@ -80,12 +83,12 @@ function Sidebar() {
       <div className="sidebar-bottom">
         <div className="sidebar-user">
           <div className="user-avatar">
-            {role.charAt(0).toUpperCase()}
+            {userName.charAt(0).toUpperCase()}
           </div>
 
           <div>
-            <strong>Developer User</strong>
-            <span>{role}</span>
+            <strong>{userName}</strong>
+            <span>{role.replace("_", " ")}</span>
           </div>
         </div>
 
@@ -94,7 +97,7 @@ function Sidebar() {
           className="sidebar-link logout-link"
           onClick={handleLogout}
         >
-          <span>↪</span>
+          <span>â†ª</span>
           Logout
         </button>
       </div>

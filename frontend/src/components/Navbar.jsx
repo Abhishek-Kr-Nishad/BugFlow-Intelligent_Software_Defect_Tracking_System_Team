@@ -1,11 +1,14 @@
 
 import { useLocation } from "react-router-dom";
+import { getUser } from "../services/api";
 import "./Navbar.css";
 
 function Navbar() {
   const location = useLocation();
 
-  const role = sessionStorage.getItem("bugflow_role") || "Developer";
+  const user = getUser();
+  const role = user?.role || "developer";
+  const userName = user?.name || "User";
 
   const pageDetails = {
     "/dashboard": {
@@ -39,7 +42,7 @@ function Navbar() {
     <header className="dashboard-topbar">
       <div className="topbar-heading">
         <p className="topbar-welcome">
-          Welcome back, Developer User! 👋
+          Welcome back, {userName}!
         </p>
 
         <div className="breadcrumb">
@@ -57,12 +60,12 @@ function Navbar() {
 
       <div className="topbar-user">
         <div className="topbar-avatar">
-          {role.charAt(0).toUpperCase()}
+          {userName.charAt(0).toUpperCase()}
         </div>
 
         <div className="topbar-user-details">
-          <strong>Developer User</strong>
-          <span>{role}</span>
+          <strong>{userName}</strong>
+          <span>{role.replace("_", " ")}</span>
         </div>
       </div>
     </header>
