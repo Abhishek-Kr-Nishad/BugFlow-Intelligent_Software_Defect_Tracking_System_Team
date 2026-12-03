@@ -1,31 +1,55 @@
 # BugFlow – Milestone 2 Test Execution Report
 
-## Automated Tests
-- Analytics tests: 2 passed
-- API tests: 2 passed
-- Total: 4 passed
+## 1. Automated Tests
 
-## Manual Feature Testing
-These features still need access to the integrated application and test login:
+- Backend API tests: 4 passed
+- Analytics tests: 2 passed
+- Existing API tests: 2 passed
+- **Total: 8 passed**
+- Failed: 0
+- Warnings: 1
+
+### Test Execution Details
+
+- Command: `.\.venv\Scripts\python.exe -m pytest -v`
+- Result: 8 passed, 1 warning
+- Duration: 15.01 seconds
+- Coverage: Authentication, role-based permissions, projects and membership, issue lifecycle, comments, history, summary metrics, analytics, and basic API endpoints.
+- Warning: A Starlette TestClient deprecation warning related to `httpx` was reported.
+
+## 2. Manual Feature Testing
+
+The following features still require access to the integrated application and a test login for manual verification:
+
 - Issue prioritization and classification
 - Comments and attachments
 - Activity tracking
 - Sprint planning and backlog management
 - Workflow transitions and issue lifecycle
 
-## Current Status
-Automated tests passed. Manual Milestone 2 feature testing is pending access to the integrated test environment.
+## 3. Dashboard Metrics Review
 
-## Note
-The frontend login page loads locally. This does not confirm that login or the listed features work.
-## Milestone 2 Test Execution
+The existing `GET /api/v1/projects/{project_id}/issues/summary` endpoint provides:
 
-- Command: `.\.venv\Scripts\python.exe -m pytest -v`
-- Result: 8 passed, 1 warning
-- Duration: 5.45 seconds
-- Coverage: Authentication, role-based permissions, projects and membership, issue lifecycle, comments, history, summary, analytics, and basic API endpoints.
-- Warning: A Starlette TestClient deprecation warning was reported.
-- Overall Status: The tests executed in this run passed. The warning remains to be reviewed.
-### Dashboard Metrics Review
+- Total issues
+- Open issues
+- In-progress issues
+- Resolved issues
+- Closed issues
+- Severity breakdown
+- Priority breakdown
 
-The existing `GET /api/v1/projects/{project_id}/issues/summary` endpoint provides total, open, in-progress, resolved, and closed issue counts, along with severity and priority breakdowns. Resolution rate can be calculated from the resolved and total counts. No additional summary route appears necessary. The existing `analytics/metrics.py` helper does not include in-progress, closed, or priority counts; these are available from the summary endpoint.
+The resolution rate can be calculated using the resolved and total issue counts.
+
+The existing `analytics/metrics.py` helper does not currently include in-progress, closed, or priority counts. These metrics are available through the summary endpoint, so an additional summary route does not appear necessary.
+
+## 4. Current Status
+
+- Automated tests: Passed (8 tests).
+- Failed tests: 0.
+- Manual integrated feature testing: Pending.
+- Dashboard summary endpoint: Available for the listed metrics.
+
+## 5. Conclusion
+
+The automated test suite completed successfully with 8 passed tests and 1 deprecation warning. Manual testing of the remaining integrated features is still pending access to the test environment.
