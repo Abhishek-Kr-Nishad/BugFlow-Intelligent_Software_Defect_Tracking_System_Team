@@ -34,6 +34,14 @@ class Settings(BaseSettings):
     # CORS origins (comma-separated string or JSON list)
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Attachment upload configuration
+    UPLOAD_DIR: str = str(_BACKEND_DIR / "uploads")
+    MAX_ATTACHMENT_BYTES: int = 5 * 1024 * 1024
+
+    # Optional Gemini API integration for AI defect triage (falls back offline when unset)
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+
     # Ephemeral fallback key for local dev/test when SECRET_KEY is unset (never used in production)
     _ephemeral_secret: Optional[str] = None
 
