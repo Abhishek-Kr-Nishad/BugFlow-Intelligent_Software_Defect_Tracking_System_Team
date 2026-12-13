@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ...db.session import get_db
 from ...models.issue import Comment, Issue, IssueHistory
+from ...models.notification import Notification
 from ...models.project import ProjectMember
 from ...models.user import User
 from ...schemas.issue import (
@@ -118,6 +119,15 @@ def create_issue(
             new_value=issue.status,
         )
     )
+    if issue.assigned_to is not None:
+        db.add(
+            Notification(
+                user_id=issue.assigned_to,
+                issue_id=issue.issue_id,
+                message=f"You have been assigned to issue: {issue.title}",
+                notification_type="issue_assigned",
+            )
+        )
     db.commit()
     db.refresh(issue)
     return issue
@@ -247,6 +257,15 @@ def update_issue(
                 )
             )
             setattr(issue, field, new_value)
+            if field == "assigned_to" and new_value is not None:
+                db.add(
+                    Notification(
+                        user_id=new_value,
+                        issue_id=issue.issue_id,
+                        message=f"You have been assigned to issue: {issue.title}",
+                        notification_type="issue_assigned",
+                    )
+                )
 
     db.commit()
     db.refresh(issue)
