@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..core.security import decode_access_token
 from ..db.session import get_db
+from ..models.issue import Issue
 from ..models.project import Project, ProjectMember
 from ..models.user import User
 
@@ -100,3 +101,20 @@ def ensure_project_access(
             detail="Project manager or admin permissions required for this action.",
         )
     return project
+
+
+def ensure_issue_access(
+    db: Session,
+    issue_id: UUID,
+    user: User,
+    require_manager: bool = False,
+) -> Issue:
+    """Verify issue exists and user has project membership (and optional manager rights)."""
+    issue = db.query(Issue).filter(Issue.issue_id == issue_id).first()
+    if issue is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Issue not found.",
+        )
+    ensure_project_access(db, issue.project_id, user, require_manager=require_manager)
+    return issue

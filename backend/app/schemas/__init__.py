@@ -20,6 +20,8 @@ from .project import (
 
 from .sprint import SprintCreate, SprintUpdate, SprintResponse
 
+from .ai_recommendation import AIRecommendationResponse
+from .attachment import AttachmentResponse
 from .notification import NotificationResponse
 from .resolution import (
     ResolutionCreate,
@@ -51,4 +53,6 @@ __all__ = [
     "ResolutionUpdate",
     "ResolutionResponse",
     "NotificationResponse",
+    "AttachmentResponse",
+    "AIRecommendationResponse",
 ]
