@@ -1,3 +1,4 @@
+
 from typing import List, Optional
 from uuid import UUID
 
@@ -9,6 +10,8 @@ from ...db.session import get_db
 from ...models.issue import Comment, Issue, IssueHistory
 from ...models.notification import Notification
 from ...models.project import ProjectMember
+from ...models.sprint import Sprint
+from ...models.release import Release
 from ...models.user import User
 from ...schemas.issue import (
     CommentCreate,
@@ -79,6 +82,43 @@ def _validate_assignee(
         )
 
 
+def _validate_sprint_release(
+    db: Session,
+    project_id: UUID,
+    sprint_id: Optional[UUID] = None,
+    release_id: Optional[UUID] = None,
+) -> None:
+    if sprint_id is not None:
+        sprint = (
+            db.query(Sprint)
+            .filter(
+                Sprint.sprint_id == sprint_id,
+                Sprint.project_id == project_id,
+            )
+            .first()
+        )
+        if sprint is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Sprint does not exist in this project.",
+            )
+
+    if release_id is not None:
+        release = (
+            db.query(Release)
+            .filter(
+                Release.release_id == release_id,
+                Release.project_id == project_id,
+            )
+            .first()
+        )
+        if release is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Release does not exist in this project.",
+            )
+
+
 @router.post(
     "/projects/{project_id}/issues",
     response_model=IssueResponse,
@@ -90,11 +130,18 @@ def create_issue(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Issue:
-    """Report a new issue within a project and log its initial status history."""
+    """Create an issue and log its initial status history."""
     ensure_project_access(db, project_id, current_user)
 
     if payload.assigned_to is not None:
         _validate_assignee(db, project_id, payload.assigned_to, current_user)
+
+    _validate_sprint_release(
+        db,
+        project_id,
+        payload.sprint_id,
+        payload.release_id,
+    )
 
     issue = Issue(
         project_id=project_id,
@@ -106,6 +153,8 @@ def create_issue(
         status=payload.status,
         created_by=current_user.user_id,
         assigned_to=payload.assigned_to,
+        sprint_id=payload.sprint_id,
+        release_id=payload.release_id,
     )
     db.add(issue)
     db.flush()
@@ -119,6 +168,7 @@ def create_issue(
             new_value=issue.status,
         )
     )
+
     if issue.assigned_to is not None:
         db.add(
             Notification(
@@ -128,12 +178,16 @@ def create_issue(
                 notification_type="issue_assigned",
             )
         )
+
     db.commit()
     db.refresh(issue)
     return issue
 
 
-@router.get("/projects/{project_id}/issues", response_model=List[IssueResponse])
+@router.get(
+    "/projects/{project_id}/issues",
+    response_model=List[IssueResponse],
+)
 def list_project_issues(
     project_id: UUID,
     status_filter: Optional[IssueStatus] = Query(default=None, alias="status"),
@@ -141,14 +195,17 @@ def list_project_issues(
     severity: Optional[IssueSeverity] = Query(default=None),
     issue_type: Optional[IssueType] = Query(default=None),
     assigned_to: Optional[UUID] = Query(default=None),
+    sprint_id: Optional[UUID] = Query(default=None),
+    release_id: Optional[UUID] = Query(default=None),
     search: Optional[str] = Query(default=None, min_length=1),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> List[Issue]:
-    """List project issues with optional status, priority, severity, assignee, and search filters."""
+    """List project issues with optional filters."""
     ensure_project_access(db, project_id, current_user)
 
     query = db.query(Issue).filter(Issue.project_id == project_id)
+
     if status_filter is not None:
         query = query.filter(Issue.status == status_filter)
     if priority is not None:
@@ -159,22 +216,33 @@ def list_project_issues(
         query = query.filter(Issue.issue_type == issue_type)
     if assigned_to is not None:
         query = query.filter(Issue.assigned_to == assigned_to)
+    if sprint_id is not None:
+        query = query.filter(Issue.sprint_id == sprint_id)
+    if release_id is not None:
+        query = query.filter(Issue.release_id == release_id)
+
     if search is not None:
         pattern = f"%{search.strip()}%"
         query = query.filter(
-            or_(Issue.title.ilike(pattern), Issue.description.ilike(pattern))
+            or_(
+                Issue.title.ilike(pattern),
+                Issue.description.ilike(pattern),
+            )
         )
 
     return query.order_by(Issue.created_at.desc()).all()
 
 
-@router.get("/projects/{project_id}/issues/summary", response_model=IssueSummaryResponse)
+@router.get(
+    "/projects/{project_id}/issues/summary",
+    response_model=IssueSummaryResponse,
+)
 def get_project_issue_summary(
     project_id: UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> IssueSummaryResponse:
-    """Return aggregate defect metrics grouped by status, severity, and priority."""
+    """Return aggregate defect metrics."""
     ensure_project_access(db, project_id, current_user)
 
     status_rows = (
@@ -208,6 +276,7 @@ def get_project_issue_summary(
             by_priority[prio] = count
 
     total = sum(status_counts.values())
+
     return IssueSummaryResponse(
         project_id=project_id,
         total_issues=total,
@@ -237,15 +306,28 @@ def update_issue(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Issue:
-    """Update issue attributes, assignment, or status and record audit history."""
+    """Update issue attributes and record audit history."""
     issue = _get_issue_with_access(db, issue_id, current_user)
     updates = payload.model_dump(exclude_unset=True)
 
     if "assigned_to" in updates and updates["assigned_to"] is not None:
-        _validate_assignee(db, issue.project_id, updates["assigned_to"], current_user)
+        _validate_assignee(
+            db, issue.project_id, updates["assigned_to"], current_user
+        )
+
+    new_sprint_id = updates.get("sprint_id", issue.sprint_id)
+    new_release_id = updates.get("release_id", issue.release_id)
+
+    _validate_sprint_release(
+        db,
+        issue.project_id,
+        new_sprint_id,
+        new_release_id,
+    )
 
     for field, new_value in updates.items():
         old_value = getattr(issue, field)
+
         if old_value != new_value:
             db.add(
                 IssueHistory(
@@ -256,7 +338,9 @@ def update_issue(
                     new_value=str(new_value) if new_value is not None else None,
                 )
             )
+
             setattr(issue, field, new_value)
+
             if field == "assigned_to" and new_value is not None:
                 db.add(
                     Notification(
@@ -272,14 +356,18 @@ def update_issue(
     return issue
 
 
-@router.get("/issues/{issue_id}/history", response_model=List[IssueHistoryResponse])
+@router.get(
+    "/issues/{issue_id}/history",
+    response_model=List[IssueHistoryResponse],
+)
 def get_issue_history(
     issue_id: UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> List[IssueHistory]:
-    """Retrieve chronological field-change audit history for an issue."""
+    """Retrieve chronological issue history."""
     _get_issue_with_access(db, issue_id, current_user)
+
     return (
         db.query(IssueHistory)
         .filter(IssueHistory.issue_id == issue_id)
@@ -301,14 +389,17 @@ def create_comment(
 ) -> CommentResponse:
     """Add a collaboration comment to an issue."""
     _get_issue_with_access(db, issue_id, current_user)
+
     comment = Comment(
         issue_id=issue_id,
         user_id=current_user.user_id,
         comment_text=payload.comment_text,
     )
+
     db.add(comment)
     db.commit()
     db.refresh(comment)
+
     return CommentResponse(
         comment_id=comment.comment_id,
         issue_id=comment.issue_id,
@@ -319,14 +410,18 @@ def create_comment(
     )
 
 
-@router.get("/issues/{issue_id}/comments", response_model=List[CommentResponse])
+@router.get(
+    "/issues/{issue_id}/comments",
+    response_model=List[CommentResponse],
+)
 def list_issue_comments(
     issue_id: UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> List[CommentResponse]:
-    """List all comments for an issue in chronological order."""
+    """List issue comments in chronological order."""
     _get_issue_with_access(db, issue_id, current_user)
+
     rows = (
         db.query(Comment, User.name)
         .join(User, Comment.user_id == User.user_id)
@@ -334,6 +429,7 @@ def list_issue_comments(
         .order_by(Comment.created_at.asc())
         .all()
     )
+
     return [
         CommentResponse(
             comment_id=comment.comment_id,

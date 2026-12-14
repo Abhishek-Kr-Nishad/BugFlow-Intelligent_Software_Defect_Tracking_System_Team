@@ -1,5 +1,5 @@
-from .auth import TokenResponse, UserLoginRequest, UserRegisterRequest, UserResponse
-
+﻿from .auth import TokenResponse, UserLoginRequest, UserRegisterRequest, UserResponse
+from .release import ReleaseCreate, ReleaseUpdate, ReleaseResponse
 from .issue import (
     CommentCreate,
     CommentResponse,

@@ -1,3 +1,4 @@
+
 from datetime import datetime
 from typing import Dict, Literal, Optional
 from uuid import UUID
@@ -18,6 +19,8 @@ class IssueCreate(BaseModel):
     priority: IssuePriority = "medium"
     status: IssueStatus = "open"
     assigned_to: Optional[UUID] = None
+    sprint_id: Optional[UUID] = None
+    release_id: Optional[UUID] = None
 
     @field_validator("title")
     @classmethod
@@ -36,6 +39,8 @@ class IssueUpdate(BaseModel):
     priority: Optional[IssuePriority] = None
     status: Optional[IssueStatus] = None
     assigned_to: Optional[UUID] = None
+    sprint_id: Optional[UUID] = None
+    release_id: Optional[UUID] = None
 
 
 class IssueResponse(BaseModel):
@@ -49,6 +54,8 @@ class IssueResponse(BaseModel):
     status: Optional[str] = None
     created_by: UUID
     assigned_to: Optional[UUID] = None
+    sprint_id: Optional[UUID] = None
+    release_id: Optional[UUID] = None
     created_at: datetime
     updated_at: datetime
 
