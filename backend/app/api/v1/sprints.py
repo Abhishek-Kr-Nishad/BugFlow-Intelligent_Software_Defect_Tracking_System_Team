@@ -1,11 +1,14 @@
-﻿from typing import List
+﻿
+from typing import List
 from uuid import UUID
-
+from sqlalchemy import func, Integer
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ...db.session import get_db
 from ...models.sprint import Sprint
+from ...models.issue import Issue
 from ...models.user import User
 from ...schemas.sprint import SprintCreate, SprintUpdate, SprintResponse
 from ..deps import ensure_project_access, get_current_user
@@ -92,6 +95,60 @@ def get_sprint(
     """Retrieve a sprint by ID."""
     ensure_project_access(db, project_id, current_user)
     return get_sprint_or_404(db, project_id, sprint_id)
+
+
+@router.get("/{sprint_id}/summary")
+def get_sprint_summary(
+    project_id: UUID,
+    sprint_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Return issue statistics and completion percentage for a sprint."""
+    ensure_project_access(db, project_id, current_user)
+    get_sprint_or_404(db, project_id, sprint_id)
+
+    counts = (
+        db.query(
+            func.count(Issue.issue_id).label("total"),
+            func.sum(
+                func.cast(Issue.status == "open", Integer)
+            ).label("open"),
+            func.sum(
+                func.cast(Issue.status == "in_progress", Integer)
+            ).label("in_progress"),
+            func.sum(
+                func.cast(Issue.status == "resolved", Integer)
+            ).label("resolved"),
+            func.sum(
+                func.cast(Issue.status == "closed", Integer)
+            ).label("closed"),
+        )
+        .filter(
+            Issue.project_id == project_id,
+            Issue.sprint_id == sprint_id,
+        )
+        .one()
+    )
+
+    total = counts.total or 0
+    open_count = counts.open or 0
+    in_progress_count = counts.in_progress or 0
+    resolved_count = counts.resolved or 0
+    closed_count = counts.closed or 0
+
+    completed = resolved_count + closed_count
+    completion = round((completed / total) * 100, 2) if total else 0.0
+
+    return {
+        "sprint_id": str(sprint_id),
+        "total_issues": total,
+        "open_issues": open_count,
+        "in_progress_issues": in_progress_count,
+        "resolved_issues": resolved_count,
+        "closed_issues": closed_count,
+        "completion_percentage": completion,
+    }
 
 
 @router.patch("/{sprint_id}", response_model=SprintResponse)
