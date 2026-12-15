@@ -1,7 +1,9 @@
+
 from fastapi import APIRouter
 
 from . import (
     ai_recommendations,
+    analytics,
     attachments,
     auth,
     issues,
@@ -21,3 +23,4 @@ api_router.include_router(resolutions.router)
 api_router.include_router(notifications.router)
 api_router.include_router(attachments.router)
 api_router.include_router(ai_recommendations.router)
+api_router.include_router(analytics.router)
