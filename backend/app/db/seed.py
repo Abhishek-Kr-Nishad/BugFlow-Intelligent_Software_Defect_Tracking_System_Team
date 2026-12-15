@@ -80,13 +80,13 @@ def seed_database() -> None:
             db, "BugFlow Admin", "admin@bugflow.com", "admin"
         )
         pm = get_or_create_user(
-            db, "BugFlow Manager", "pm@bugflow.com", "developer"
+            db, "BugFlow Manager", "pm@bugflow.com", "project_manager"
         )
         dev = get_or_create_user(
             db, "BugFlow Developer", "dev@bugflow.com", "developer"
         )
         user = get_or_create_user(
-            db, "BugFlow User", "user@bugflow.com", "developer"
+            db, "BugFlow User", "user@bugflow.com", "tester"
         )
 
         db.flush()
@@ -109,7 +109,7 @@ def seed_database() -> None:
 
         # 3. Add all four project members
         get_or_create_membership(
-            db, project.project_id, admin.user_id, "developer"
+            db, project.project_id, admin.user_id, "project_manager"
         )
         get_or_create_membership(
             db, project.project_id, pm.user_id, "project_manager"
@@ -118,7 +118,7 @@ def seed_database() -> None:
             db, project.project_id, dev.user_id, "developer"
         )
         get_or_create_membership(
-            db, project.project_id, user.user_id, "developer"
+            db, project.project_id, user.user_id, "tester"
         )
 
         db.flush()

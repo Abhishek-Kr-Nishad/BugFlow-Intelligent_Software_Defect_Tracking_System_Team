@@ -1,9 +1,9 @@
-﻿
+
 from typing import List
 from uuid import UUID
-from sqlalchemy import func, Integer
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import Integer, func
 from sqlalchemy.orm import Session
 
 from ...db.session import get_db

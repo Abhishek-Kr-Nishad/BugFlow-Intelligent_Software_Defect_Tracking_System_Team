@@ -1,13 +1,19 @@
 
+from pathlib import Path
+import sys
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from ...db.session import get_db
 from ...models import Issue, Sprint, Release
 from ...schemas.analytics import AnalyticsResponse
 from ..deps import get_current_user, ensure_project_access
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 from analytics.metrics import calculate_defect_metrics
 from analytics.reports import generate_csv_report
@@ -27,9 +33,12 @@ def get_project_analytics(
 ):
     ensure_project_access(db, project_id, current_user)
 
-    issues = db.query(Issue).filter(
-        Issue.project_id == project_id
-    ).all()
+    issues = (
+        db.query(Issue)
+        .options(joinedload(Issue.resolution))
+        .filter(Issue.project_id == project_id)
+        .all()
+    )
 
     metrics = calculate_defect_metrics(issues)
 
@@ -103,9 +112,12 @@ def export_project_analytics_csv(
 ):
     ensure_project_access(db, project_id, current_user)
 
-    issues = db.query(Issue).filter(
-        Issue.project_id == project_id
-    ).all()
+    issues = (
+        db.query(Issue)
+        .options(joinedload(Issue.resolution))
+        .filter(Issue.project_id == project_id)
+        .all()
+    )
 
     csv_content = generate_csv_report(issues)
 

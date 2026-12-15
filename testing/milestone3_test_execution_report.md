@@ -1,4 +1,4 @@
-﻿# BugFlow - Milestone 3 Test Execution Report
+# BugFlow - Milestone 3 Test Execution Report
 
 ## Project
 Intelligent Software Defect Tracking System
